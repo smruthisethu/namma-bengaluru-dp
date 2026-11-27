@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Youth and Truth DP frame</title>
+<meta name="description" content="Add your photo, pick a colourway and save your Youth and Truth display picture.">
+<meta property="og:title" content="Youth and Truth DP frame">
+<meta property="og:description" content="Add your photo, pick a colourway and save your display picture.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://smruthisethu.github.io/namma-bengaluru-dp/">
+<meta property="og:image" content="https://smruthisethu.github.io/namma-bengaluru-dp/card.jpg">
+<style>
+  :root { --bg:#000; --fg:#fff; --muted:rgba(255,255,255,.62); --surface:rgba(255,255,255,.08); --line:rgba(255,255,255,.14); --accent:#73a89a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:var(--fg); font-family:system-ui, -apple-system, sans-serif; -webkit-font-smoothing:antialiased; }
+  main { max-width:520px; margin:0 auto; padding:12px 16px 32px; display:flex; flex-direction:column; }
+  .intro { margin:14px 0 12px; }
+  .intro h1 { margin:0; font-size:24px; line-height:1.15; font-weight:700; letter-spacing:-.01em; }
+  .intro p { margin:6px 0 0; font-size:14px; color:var(--muted); }
+  .stage { position:relative; width:100%; aspect-ratio:1/1; border-radius:16px; overflow:hidden; background:#141414; touch-action:none; box-shadow:0 0 0 1px var(--line); }
+  .stage.has-photo { cursor:grab; }
+  .stage.dragging { cursor:grabbing; }
+  canvas { width:100%; height:100%; display:block; }
+  .drop { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .drop .pill { display:flex; flex-direction:column; align-items:center; gap:10px; padding:20px 26px; border-radius:18px; background:rgba(0,0,0,.55); border:1.5px dashed rgba(255,255,255,.55); text-align:center; }
+  .drop svg { width:34px; height:34px; }
+  .drop b { font-size:16px; font-weight:600; }
+  .adjust { margin:10px 0 0; display:flex; flex-direction:column; gap:8px; }
+  .hint { margin:0; font-size:13px; color:var(--muted); text-align:center; }
+  .zoom { display:none; align-items:center; gap:10px; }
+  .zoom.on { display:flex; }
+  .zoom svg { width:18px; height:18px; flex:0 0 auto; color:var(--muted); }
+  .zoom input { flex:1; min-height:34px; accent-color:var(--accent); }
+  .link-btn { appearance:none; border:0; background:none; color:var(--muted); font:600 13px system-ui, sans-serif; cursor:pointer; padding:6px 4px; text-decoration:underline; text-underline-offset:3px; }
+  .swatches { display:flex; gap:12px; overflow-x:auto; padding:14px 2px 4px; scrollbar-width:none; }
+  .swatches::-webkit-scrollbar { display:none; }
+  .swatch { flex:0 0 auto; display:flex; flex-direction:column; align-items:center; gap:6px; background:none; border:0; padding:0; cursor:pointer; color:var(--muted); font:600 11px system-ui, sans-serif; }
+  .swatch img { width:54px; height:54px; border-radius:50%; display:block; box-shadow:0 0 0 2px var(--line); }
+  .swatch[aria-checked="true"] { color:var(--fg); }
+  .swatch[aria-checked="true"] img { box-shadow:0 0 0 3px var(--accent); }
+  .seg { display:flex; background:var(--surface); border-radius:999px; padding:3px; margin:12px 0 0; }
+  .seg button { appearance:none; border:0; background:transparent; color:var(--muted); font:600 13px system-ui, sans-serif; min-height:38px; padding:0 10px; border-radius:999px; cursor:pointer; flex:1; }
+  .seg button[aria-checked="true"] { background:#fff; color:#000; }
+  .hue { display:none; align-items:center; gap:10px; margin:12px 0 0; }
+  .hue.on { display:flex; }
+  .hue span { font-size:13px; color:var(--muted); flex:0 0 auto; }
+  .hue input { flex:1; min-height:34px; accent-color:var(--accent); }
+  .actions { display:flex; flex-direction:column; gap:8px; margin-top:16px; }
+  .btn { appearance:none; border:0; border-radius:14px; min-height:52px; padding:0 18px; font:600 16px system-ui, sans-serif; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; text-decoration:none; width:100%; }
+  .btn svg { width:20px; height:20px; }
+  .btn.primary { background:#fff; color:#000; }
+  .btn.primary:active { background:#d9d9d9; }
+  .btn.secondary { background:var(--surface); color:var(--fg); box-shadow:inset 0 0 0 1px var(--line); }
+  .row { display:flex; gap:10px; }
+  .row .btn { flex:1; }
+  .msg { min-height:18px; margin:8px 0 0; font-size:13px; color:var(--accent); text-align:center; }
+  .privacy { display:flex; align-items:center; gap:8px; margin:16px 0 0; font-size:12px; color:var(--muted); justify-content:center; }
+  .privacy svg { width:15px; height:15px; flex:0 0 auto; }
+  footer { margin-top:18px; font-size:12px; color:var(--muted); text-align:center; line-height:1.5; }
+  .sheet { position:fixed; inset:0; background:rgba(0,0,0,.86); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:24px; z-index:10; }
+  .sheet[hidden] { display:none; }
+  .sheet img { width:min(78vw, 340px); height:auto; border-radius:16px; }
+  .sheet p { margin:0; font-size:15px; color:var(--fg); text-align:center; max-width:320px; line-height:1.45; }
+  .sheet .btn { width:auto; min-height:46px; padding:0 26px; }
+  [hidden] { display:none !important; }
+  input:focus-visible, button:focus-visible, a:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="intro">
+    <h1>Make your DP</h1>
+    <p>Youth and Truth · Namma Bengaluru</p>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="1080" height="1080" role="img" aria-label="Framed photo preview"></canvas>
+    <label class="drop" for="file" id="drop">
+      <span class="pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <b>Tap to add your photo</b>
+      </span>
+    </label>
+  </div>
+  <div class="adjust">
+    <p class="hint" id="hint">Pick a colour below</p>
+    <div class="zoom" id="zoomRow">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M8.5 11h5"/></svg>
+      <input id="zoom" type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M8.5 11h5M11 8.5v5"/></svg>
+      <button type="button" class="link-btn" id="reset">Reset</button>
+    </div>
+  </div>
+  <div class="swatches" id="swatches" role="radiogroup" aria-label="Colourway"></div>
+  <div class="hue" id="hueRow">
+    <span>Hue</span>
+    <input id="hue" type="range" min="-35" max="35" step="1" value="0" aria-label="Custom hue">
+  </div>
+  <div class="seg" role="radiogroup" aria-label="Bottom strip" id="seg">
+    <button type="button" role="radio" aria-checked="true" data-v="label">@ Namma Bengaluru</button>
+    <button type="button" role="radio" aria-checked="false" data-v="graffiti">Unplug graffiti</button>
+  </div>
+  <input id="file" type="file" accept="image/*" hidden>
+  <div class="actions">
+    <label class="btn primary" for="file" id="addBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span>Add photo</span>
+    </label>
+    <div class="row" id="doneRow" hidden>
+      <button type="button" class="btn secondary" id="shareBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg>
+        <span>Share</span>
+      </button>
+      <button type="button" class="btn primary" id="dlBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        <span>Download</span>
+      </button>
+    </div>
+    <label class="link-btn" for="file" id="changeBtn" hidden style="align-self:center">Change photo</label>
+  </div>
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  <p class="privacy">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    <span>Your photo never leaves your device.</span>
+  </p>
+  <footer>Fan-made frame, not an official Isha page.</footer>
+</main>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetText">
+  <img id="sheetImg" alt="Your framed photo">
+  <p id="sheetText">Press and hold the image, then tap “Save to Photos”.</p>
+  <button type="button" class="btn secondary" id="sheetClose">Done</button>
+</div>
+<script>
+const SIZE = 1080, CX = 602.9, CY = 529.7, R = 316.9;
+const PILL = { w: 715, h: 169, x: 245, y: 828 };
+const GRAF = { w: 723, h: 288, x: 241, y: 791 };
+const SITE_URL = 'https://smruthisethu.github.io/namma-bengaluru-dp/';
+const SHARE_TEXT = 'Sadhguru is coming to Bengaluru for a Youth and Truth event! 🔥🏍️ I created my DP, create yours too 👇\n' + SITE_URL + '\n#UnplugWithSadhguru';
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const stage = $('stage'), msg = $('msg');
+
+const PRESETS = [
+  { id: 'vice',   name: 'Vice City', src: 'vice.webp',   sw: 'sw_vice.jpg' },
+  { id: 'sunset', name: 'Sunset',    src: 'sunset.webp', sw: 'sw_sunset.jpg', warm: true },
+  { id: 'gold',   name: 'Gold',      src: 'gold.webp',   sw: 'sw_gold.jpg' },
+  { id: 'blue',   name: 'Blue',      src: 'blue.webp',   sw: 'sw_blue.jpg' },
+  { id: 'teal',   name: 'Teal',      src: 'teal.webp',   sw: 'sw_teal.jpg' },
+  { id: 'custom', name: 'Custom',    src: 'vice.webp',   sw: 'sw_custom.jpg' },
+];
+let preset = 'vice', bottom = 'label', hue = 0;
+let photo = null, zoom = 1, ox = 0, oy = 0;
+const frames = {};        // id -> HTMLImageElement (loaded)
+const loading = {};       // id -> Promise
+let pillStd = null, pillWarm = null, graffiti = null;
+let basePixels = null;    // ImageData of vice frame, for custom grading
+const gradedCache = new Map();
+
+function say(t) { msg.textContent = t; }
+
+function loadImg(src) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => rej(new Error('load failed: ' + src));
+    im.src = src;
+  });
+}
+function loadFrame(id) {
+  if (frames[id]) return Promise.resolve(frames[id]);
+  if (loading[id]) return loading[id];
+  const p = PRESETS.find(x => x.id === id);
+  loading[id] = loadImg(p.src).then(im => {
+    frames[id] = im;
+    if (id === 'vice' && !basePixels) {
+      const c = document.createElement('canvas'); c.width = SIZE; c.height = SIZE;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0, SIZE, SIZE);
+      basePixels = x.getImageData(0, 0, SIZE, SIZE);
+    }
+    draw();
+    return im;
+  }).catch(() => say('A frame could not load. Check your connection and retry.'));
+  return loading[id];
+}
+
+// colour grading (custom preset)
+function rgb2hsv(r, g, b) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d > 0) {
+    if (mx === r) h = ((g - b) / d) % 6;
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h /= 6; if (h < 0) h += 1;
+  }
+  return [h, mx === 0 ? 0 : d / mx, mx / 255];
+}
+function hsv2rgb(h, s, v) {
+  const i = Math.floor(h * 6), f = h * 6 - i;
+  const p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+  let r = 0, g = 0, b = 0;
+  switch (i % 6) {
+    case 0: r = v; g = t; b = p; break;
+    case 1: r = q; g = v; b = p; break;
+    case 2: r = p; g = v; b = t; break;
+    case 3: r = p; g = q; b = v; break;
+    case 4: r = t; g = p; b = q; break;
+    case 5: r = v; g = p; b = q; break;
+  }
+  return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+}
+function gradedFrame(delta) {
+  const key = delta.toFixed(2);
+  if (gradedCache.has(key)) return gradedCache.get(key);
+  if (!basePixels) return null;
+  const base = basePixels.data, out = new Uint8ClampedArray(base.length);
+  out.set(base);
+  for (let i = 0; i < base.length; i += 4) {
+    if (base[i + 3] === 0) continue;
+    const [h, s, v] = rgb2hsv(base[i], base[i + 1], base[i + 2]);
+    const dh = Math.min(Math.abs(h - 0.82), 1 - Math.abs(h - 0.82));
+    const w = Math.exp(-(dh * dh) / (2 * 0.08 * 0.08)) * Math.min(s * 1.5, 1);
+    if (w < 0.01) continue;
+    const nh = (((h + delta * w) % 1) + 1) % 1;
+    const [r, g, b] = hsv2rgb(nh, s, v);
+    out[i] = r; out[i + 1] = g; out[i + 2] = b;
+  }
+  const c = document.createElement('canvas'); c.width = SIZE; c.height = SIZE;
+  c.getContext('2d').putImageData(new ImageData(out, SIZE, SIZE), 0, 0);
+  if (gradedCache.size > 12) gradedCache.clear();
+  gradedCache.set(key, c);
+  return c;
+}
+
+function clampOffsets() {
+  if (!photo) return;
+  const s = Math.max(2 * R / photo.width, 2 * R / photo.height) * zoom;
+  const mx = Math.max(0, (photo.width * s - 2 * R) / 2), my = Math.max(0, (photo.height * s - 2 * R) / 2);
+  ox = Math.min(mx, Math.max(-mx, ox));
+  oy = Math.min(my, Math.max(-my, oy));
+}
+
+function draw() {
+  ctx.fillStyle = '#07090c';
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  if (photo) {
+    clampOffsets();
+    const s = Math.max(2 * R / photo.width, 2 * R / photo.height) * zoom;
+    const w = photo.width * s, h = photo.height * s;
+    ctx.drawImage(photo, CX - w / 2 + ox, CY - h / 2 + oy, w, h);
+  }
+  const p = PRESETS.find(x => x.id === preset);
+  if (preset === 'custom') {
+    const g = gradedFrame(hue / 100);
+    if (g) ctx.drawImage(g, 0, 0); else if (frames.vice) ctx.drawImage(frames.vice, 0, 0, SIZE, SIZE);
+  } else if (frames[preset]) {
+    ctx.drawImage(frames[preset], 0, 0, SIZE, SIZE);
+  }
+  if (bottom === 'label') {
+    const pill = p.warm ? pillWarm : pillStd;
+    if (pill) ctx.drawImage(pill, PILL.x, PILL.y, PILL.w, PILL.h);
+  } else if (graffiti) {
+    ctx.drawImage(graffiti, GRAF.x, GRAF.y, GRAF.w, GRAF.h);
+  }
+}
+
+// ---- swatches ----
+const swWrap = $('swatches');
+PRESETS.forEach(p => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'swatch'; b.setAttribute('role', 'radio');
+  b.setAttribute('aria-checked', p.id === preset ? 'true' : 'false');
+  b.innerHTML = '<img src="' + p.sw + '" alt=""><span>' + p.name + '</span>';
+  b.addEventListener('click', () => {
+    preset = p.id;
+    swWrap.querySelectorAll('.swatch').forEach(x => x.setAttribute('aria-checked', 'false'));
+    b.setAttribute('aria-checked', 'true');
+    $('hueRow').classList.toggle('on', preset === 'custom');
+    loadFrame(preset);
+    if (p.warm && !pillWarm) loadImg('pill_warm.webp').then(im => { pillWarm = im; draw(); });
+    draw();
+  });
+  swWrap.appendChild(b);
+});
+
+// ---- bottom strip ----
+$('seg').querySelectorAll('button').forEach(b => {
+  b.addEventListener('click', () => {
+    bottom = b.dataset.v;
+    $('seg').querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', 'false'));
+    b.setAttribute('aria-checked', 'true');
+    if (bottom === 'graffiti' && !graffiti) loadImg('graffiti.webp').then(im => { graffiti = im; draw(); });
+    draw();
+  });
+});
+
+// ---- hue ----
+let hueTimer = null;
+$('hue').addEventListener('input', e => {
+  hue = +e.target.value;
+  clearTimeout(hueTimer);
+  hueTimer = setTimeout(draw, 60);
+});
+
+// ---- photo ----
+$('file').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  if (f.size > 20 * 1024 * 1024) { say('Choose an image smaller than 20 MB.'); return; }
+  const url = URL.createObjectURL(f);
+  const im = new Image();
+  im.onload = () => {
+    photo = im; zoom = 1; ox = 0; oy = 0; $('zoom').value = 1;
+    stage.classList.add('has-photo');
+    $('drop').hidden = true;
+    $('addBtn').hidden = true;
+    $('doneRow').hidden = false;
+    $('changeBtn').hidden = false;
+    $('zoomRow').classList.add('on');
+    $('hint').textContent = 'Drag to move · pinch to zoom';
+    say(''); draw();
+  };
+  im.onerror = () => say('This photo format could not be opened. Try a JPG or PNG.');
+  im.src = url;
+});
+
+// ---- drag + pinch ----
+const pts = new Map();
+let pinch0 = null;
+const scaleK = () => SIZE / stage.clientWidth;
+stage.addEventListener('pointerdown', e => {
+  if (!photo) return;
+  stage.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  stage.classList.add('dragging');
+  if (pts.size === 2) {
+    const [a, b] = [...pts.values()];
+    pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y), z: zoom };
+  }
+});
+stage.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  const p = pts.get(e.pointerId), k = scaleK();
+  if (pts.size === 1) {
+    ox += (e.clientX - p.x) * k;
+    oy += (e.clientY - p.y) * k;
+    draw();
+  }
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pts.size === 2 && pinch0) {
+    const [a, b] = [...pts.values()];
+    setZoom(pinch0.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d);
+  }
+});
+const up = e => {
+  pts.delete(e.pointerId);
+  if (pts.size < 2) pinch0 = null;
+  if (!pts.size) stage.classList.remove('dragging');
+};
+stage.addEventListener('pointerup', up);
+stage.addEventListener('pointercancel', up);
+stage.addEventListener('wheel', e => {
+  if (!photo) return;
+  e.preventDefault();
+  setZoom(zoom * Math.exp(-e.deltaY * 0.0012));
+}, { passive: false });
+
+function setZoom(z) {
+  zoom = Math.min(4, Math.max(1, z));
+  $('zoom').value = zoom;
+  draw();
+}
+$('zoom').addEventListener('input', e => setZoom(+e.target.value));
+$('reset').addEventListener('click', () => { zoom = 1; ox = 0; oy = 0; $('zoom').value = 1; draw(); });
+
+// ---- save + share ----
+const sheet = $('sheet'), sheetImg = $('sheetImg');
+let sheetUrl = null;
+function showSheet(text) {
+  makeBlob().then(blob => {
+    if (sheetUrl) URL.revokeObjectURL(sheetUrl);
+    sheetUrl = URL.createObjectURL(blob);
+    sheetImg.src = sheetUrl;
+    if (text) $('sheetText').textContent = text;
+    sheet.hidden = false;
+    $('sheetClose').focus();
+  });
+}
+$('sheetClose').addEventListener('click', () => { sheet.hidden = true; });
+
+const makeBlob = () => { draw(); return new Promise(r => cv.toBlob(r, 'image/png')); };
+const isiOS = /iP(hone|ad|od)/.test(navigator.platform || '') ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+$('dlBtn').addEventListener('click', async () => {
+  say('');
+  if (isiOS) {
+    // iPhone/iPad: a page cannot write to Photos directly; save via long-press.
+    showSheet('Press and hold the image, then tap “Save to Photos”. Then set it as your WhatsApp profile photo.');
+    return;
+  }
+  const blob = await makeBlob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'namma-bengaluru-dp.png';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  say('Saved. Set it as your WhatsApp profile photo.');
+});
+
+$('shareBtn').addEventListener('click', async () => {
+  say('');
+  const blob = await makeBlob();
+  const file = new File([blob], 'namma-bengaluru-dp.png', { type: 'image/png' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], text: SHARE_TEXT });
+      return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try {
+    if (navigator.share) {
+      await navigator.share({ text: SHARE_TEXT });
+      return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  // No share sheet here: copy the message and offer the image to save.
+  let copied = false;
+  try { await navigator.clipboard.writeText(SHARE_TEXT); copied = true; } catch (e) {}
+  showSheet(copied
+    ? 'Share message copied. Press and hold the image to save it, then paste the message in WhatsApp.'
+    : 'Press and hold the image to save it, then share it in WhatsApp.');
+});
+
+// ---- init ----
+say('Loading…');
+Promise.all([
+  loadFrame('vice'),
+  loadImg('pill_std.webp').then(im => { pillStd = im; }),
+]).then(() => { say(''); draw(); }).catch(() => say('Could not load. Check your connection and reload.'));
+draw();
+</script>
+</body>
+</html>
